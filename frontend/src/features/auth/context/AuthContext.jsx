@@ -34,7 +34,11 @@ export function AuthProvider({ children }) {
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
-    localStorage.setItem("user", JSON.stringify(user));
+    if (user) {
+      localStorage.setItem("user", JSON.stringify(user));
+    } else {
+      localStorage.removeItem("user");
+    }
   }, [user]);
 
   useEffect(() => {
@@ -55,6 +59,11 @@ export function AuthProvider({ children }) {
     setTimeout(() => {
       setToast(null);
     }, 3000);
+  };
+
+  // Used by API login to update AuthContext immediately
+  const setAuthUser = (loggedInUser) => {
+    setUser(loggedInUser);
   };
 
   const login = (email, password) => {
@@ -118,6 +127,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem("user");
+    localStorage.removeItem("token");
     showToast("Logged out successfully");
   };
 
@@ -205,6 +215,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    setAuthUser,
 
     bookAppointment,
     updateAppointmentStatus,

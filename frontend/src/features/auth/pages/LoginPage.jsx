@@ -1,11 +1,14 @@
+
 import { useState } from "react";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { loginPatient } from "../services/authApi";
+import { loginPatient, loginDoctor } from "../services/authApi";
+import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { setAuthUser } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -31,20 +34,46 @@ export default function LoginPage() {
     event.preventDefault();
 
     setError("");
+    setLoading(true);
+
+    const loginData = {
+      email: formData.email,
+      password: formData.password,
+    };
 
     try {
-      setLoading(true);
+      let response;
 
-      const response = await loginPatient({
-        email: formData.email,
-        password: formData.password,
-      });
+      // First try patient login
+      try {
+        response = await loginPatient(loginData);
+      } catch (patientError) {
+        // If patient login fails, try doctor login
+        response = await loginDoctor(loginData);
+
+        // Doctor API returns user instead of data
+        response = {
+          ...response,
+          data: response.user,
+        };
+      }
 
       console.log("Login response:", response);
 
-      localStorage.setItem("token", response.token);
-      localStorage.setItem("user", JSON.stringify(response.data));
+      // Save token only if backend sends one
+      if (response.token) {
+        localStorage.setItem("token", response.token);
+      }
 
+      localStorage.setItem(
+        "user",
+        JSON.stringify(response.data)
+      );
+
+      // Update AuthContext
+      setAuthUser(response.data);
+
+      // Redirect according to role
       if (response.data.role === "patient") {
         navigate("/patient-dashboard");
       } else if (response.data.role === "doctor") {
@@ -59,7 +88,7 @@ export default function LoginPage() {
 
       const message =
         error.response?.data?.message ||
-        "Login failed. Please try again.";
+        "Invalid email or password.";
 
       setError(message);
     } finally {
@@ -71,6 +100,8 @@ export default function LoginPage() {
     <main className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-md">
         <div className="rounded-2xl bg-white p-8 shadow-lg">
+
+          {/* Header */}
           <div className="mb-8 text-center">
             <h1 className="text-3xl font-bold text-gray-900">
               Welcome Back
@@ -81,13 +112,16 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {/* Error */}
           {error && (
             <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
               {error}
             </div>
           )}
 
+          {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
+
             {/* Email */}
             <div>
               <label
@@ -167,8 +201,10 @@ export default function LoginPage() {
             </button>
           </form>
 
+          {/* Register */}
           <p className="mt-6 text-center text-sm text-gray-600">
             Don't have an account?{" "}
+
             <button
               type="button"
               onClick={() => navigate("/register")}
@@ -177,8 +213,10 @@ export default function LoginPage() {
               Create an account
             </button>
           </p>
+
         </div>
       </div>
     </main>
   );
 }
+
