@@ -1,7 +1,7 @@
 import axios from "axios";
 
-const PATIENT_API_URL = "http://localhost:5000/api/v1/patients";
-const DOCTOR_API_URL = "http://localhost:5000/api/v1/doctors";
+const PATIENT_API_URL = "https://medcare-hospital-nokr.onrender.com/api/v1/patients";
+const DOCTOR_API_URL = "https://medcare-hospital-nokr.onrender.com/api/v1/doctors";
 
 export const registerPatient = async (patientData) => {
   const response = await axios.post(
