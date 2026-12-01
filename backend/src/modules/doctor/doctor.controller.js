@@ -5,17 +5,39 @@ const generatePassword = require('../../utils/generatePassword');
 const redis = require('../../config/redis');
 
 // ADD DOCTOR
+
 exports.addDoctor = async (req, res, next) => {
   try {
     const {
       name,
       email,
+      password,
       specialization,
-      experience
+      experience,
+      profileImage,
+      qualification,
+      phone,
+      about,
+      consultationFee,
+      department,
+      availableDays,
+      availableTime,
+      status
     } = req.body;
 
+    // Required fields validation
+    if (!name || !email || !password || !specialization || experience === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide all required fields"
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Check existing doctor
     const existingDoctor = await Doctor.findOne({
-      email: email.toLowerCase().trim()
+      email: normalizedEmail
     });
 
     if (existingDoctor) {
@@ -25,59 +47,73 @@ exports.addDoctor = async (req, res, next) => {
       });
     }
 
-    const tempPassword = generatePassword();
-
-    console.log("-----------------------------------------");
-    console.log("🆕 REGISTERING NEW DOCTOR");
-    console.log("Email:", email);
-    console.log("Generated Plain Password:", tempPassword);
-    console.log("-----------------------------------------");
-
+    // Create doctor
+    // Password hashing will happen automatically in doctor.model.js
     const newDoctor = await Doctor.create({
       name,
-      email: email.toLowerCase().trim(),
-      password: tempPassword,
+      email: normalizedEmail,
+      password,
       specialization,
-      experience
+      experience,
+      profileImage: profileImage || "",
+      qualification: qualification || "",
+      phone: phone || "",
+      about: about || "",
+      consultationFee: consultationFee ?? 0,
+      department: department || "",
+      availableDays: availableDays || [],
+      availableTime: availableTime || "",
+      status: status || "active"
     });
 
-    // REDIS: Invalidate Doctor List Cache
+    // Invalidate Redis cache
     try {
-      await redis.del('doctors:list');
-      console.log(
-        'Redis: Doctor list cache invalidated after adding doctor'
-      );
+      await redis.del("doctors:list");
+      console.log("Redis: Doctor list cache invalidated");
     } catch (redisError) {
-      console.error(
-        'Redis Cache Invalidation Error:',
-        redisError.message
-      );
+      console.error("Redis Cache Error:", redisError.message);
     }
 
+    // Send welcome email
     const emailMessage = `
       <h1>Welcome to MedCare, Dr. ${name}</h1>
-      <p>Your Login Credentials:</p>
-      <ul>
-        <li>Email: ${email}</li>
-        <li>Temporary Password: ${tempPassword}</li>
-      </ul>
+      <p>Your doctor account has been created successfully.</p>
+      <p>You can login using your registered email and password.</p>
     `;
 
-    await sendEmail({
-      email: email,
-      subject: "MedCare Hospital - Your Login Credentials",
-      message: emailMessage
-    });
+    try {
+      await sendEmail({
+        email: normalizedEmail,
+        subject: "MedCare Hospital - Welcome",
+        message: emailMessage
+      });
+    } catch (emailError) {
+      console.error("Doctor welcome email failed:", emailError.message);
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Doctor added and credentials sent to email"
+      message: "Doctor added successfully",
+      data: {
+        id: newDoctor._id,
+        name: newDoctor.name,
+        email: newDoctor.email,
+        specialization: newDoctor.specialization,
+        experience: newDoctor.experience,
+        qualification: newDoctor.qualification,
+        phone: newDoctor.phone,
+        consultationFee: newDoctor.consultationFee,
+        department: newDoctor.department,
+        status: newDoctor.status,
+        role: newDoctor.role
+      }
     });
 
   } catch (error) {
     next(error);
   }
 };
+
 
 
 // GET ALL DOCTORS WITH REDIS CACHE
