@@ -1,32 +1,32 @@
-import axios from "axios";
 
-const PATIENT_API_URL = "https://medcare-hospital-nokr.onrender.com/api/v1/patients";
-const DOCTOR_API_URL = "https://medcare-hospital-nokr.onrender.com/api/v1/doctors";
+import api from "../../../services/api";
 
+// Register Patient
 export const registerPatient = async (patientData) => {
-  const response = await axios.post(
-    `${PATIENT_API_URL}/register`,
+  const response = await api.post(
+    "/patients/register",
     patientData
   );
 
   return response.data;
 };
 
+// Login Patient
 export const loginPatient = async (loginData) => {
-  const response = await axios.post(
-    `${PATIENT_API_URL}/login`,
+  const response = await api.post(
+    "/patients/login",
     loginData
   );
 
   return response.data;
 };
 
+// Login Doctor
 export const loginDoctor = async (loginData) => {
-  const response = await axios.post(
-    `${DOCTOR_API_URL}/login`,
+  const response = await api.post(
+    "/doctors/login",
     loginData
   );
 
   return response.data;
 };
-

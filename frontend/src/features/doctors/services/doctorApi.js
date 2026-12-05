@@ -1,19 +1,17 @@
-import axios from "axios";
 
-const DOCTOR_API_URL = "https://medcare-hospital-nokr.onrender.com/api/v1/doctors";
-const APPOINTMENT_API_URL = "https://medcare-hospital-nokr.onrender.com/api/v1/appointments";
+import api from "../../../services/api";
 
 // Get all doctors
 export const getAllDoctors = async () => {
-  const response = await axios.get(`${DOCTOR_API_URL}/list`);
+  const response = await api.get("/doctors/list");
 
   return response.data;
 };
 
 // Get doctor profile
 export const getDoctorProfile = async (doctorId) => {
-  const response = await axios.get(
-    `${DOCTOR_API_URL}/profile/${doctorId}`
+  const response = await api.get(
+    `/doctors/profile/${doctorId}`
   );
 
   return response.data;
@@ -21,8 +19,8 @@ export const getDoctorProfile = async (doctorId) => {
 
 // Get doctor's appointments
 export const getDoctorAppointments = async (doctorId) => {
-  const response = await axios.get(
-    `${APPOINTMENT_API_URL}/doctor/${doctorId}`
+  const response = await api.get(
+    `/appointments/doctor/${doctorId}`
   );
 
   return response.data;
@@ -33,11 +31,9 @@ export const updateAppointmentStatus = async (
   appointmentId,
   status
 ) => {
-  const response = await axios.patch(
-    `${APPOINTMENT_API_URL}/status/${appointmentId}`,
-    {
-      status,
-    }
+  const response = await api.patch(
+    `/appointments/status/${appointmentId}`,
+    { status }
   );
 
   return response.data;
@@ -48,8 +44,8 @@ export const updateDoctorProfile = async (
   doctorId,
   profileData
 ) => {
-  const response = await axios.put(
-    `${DOCTOR_API_URL}/profile/${doctorId}`,
+  const response = await api.put(
+    `/doctors/profile/${doctorId}`,
     profileData
   );
 
