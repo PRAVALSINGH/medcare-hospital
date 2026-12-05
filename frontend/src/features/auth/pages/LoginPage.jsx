@@ -48,23 +48,31 @@ export default function LoginPage() {
       try {
         response = await loginPatient(loginData);
       } catch (patientError) {
-        // If patient login fails, try doctor login
-        response = await loginDoctor(loginData);
+        // Try doctor login only when patient credentials are rejected
+        if (patientError.response?.status !== 401) {
+          throw patientError;
+        }
+
+        const doctorResponse = await loginDoctor(loginData);
 
         // Doctor API returns user instead of data
         response = {
-          ...response,
-          data: response.user,
+          ...doctorResponse,
+          data: doctorResponse.user,
         };
       }
 
-      console.log("Login response:", response);
-
-      // Save token only if backend sends one
-      if (response.token) {
-        localStorage.setItem("token", response.token);
+      // Validate login response
+      if (!response.token || !response.data) {
+        throw new Error("Invalid login response from server.");
       }
 
+      console.log("Login successful:", response.data);
+
+      // Save authentication token
+      localStorage.setItem("token", response.token);
+
+      // Save user information
       localStorage.setItem(
         "user",
         JSON.stringify(response.data)
@@ -83,14 +91,17 @@ export default function LoginPage() {
       } else {
         navigate("/");
       }
+
     } catch (error) {
       console.error("Login error:", error);
 
       const message =
         error.response?.data?.message ||
+        error.message ||
         "Invalid email or password.";
 
       setError(message);
+
     } finally {
       setLoading(false);
     }
@@ -219,4 +230,3 @@ export default function LoginPage() {
     </main>
   );
 }
-

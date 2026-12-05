@@ -1,4 +1,4 @@
-
+const jwt = require('jsonwebtoken');
 const Doctor = require('./doctor.model');
 const sendEmail = require('../../utils/sendEmail');
 const generatePassword = require('../../utils/generatePassword');
@@ -158,17 +158,10 @@ exports.getAllDoctors = async (req, res, next) => {
 
 
 // DOCTOR LOGIN
+
 exports.loginDoctor = async (req, res, next) => {
   try {
-    const {
-      email,
-      password
-    } = req.body;
-
-    console.log("-----------------------------------------");
-    console.log("🔑 LOGIN ATTEMPT RECEIVED");
-    console.log("Input Email:", email);
-    console.log("Input Password:", password);
+    const { email, password } = req.body;
 
     const doctor = await Doctor
       .findOne({
@@ -177,40 +170,30 @@ exports.loginDoctor = async (req, res, next) => {
       .select('+password');
 
     if (!doctor) {
-      console.log("❌ RESULT: Doctor not found in Database");
-      console.log("-----------------------------------------");
-
       return res.status(401).json({
         success: false,
-        message: "Invalid Email or Password"
+        message: "Invalid email or password"
       });
     }
-
-    console.log("✅ RESULT: Doctor found in DB");
-    console.log("Hashed Password in DB:", doctor.password);
 
     const isMatch = await doctor.comparePassword(password);
 
-    console.log(
-      "Comparison Result (isMatch):",
-      isMatch
-    );
-
     if (!isMatch) {
-      console.log("❌ RESULT: Password Mismatch");
-      console.log("-----------------------------------------");
-
       return res.status(401).json({
         success: false,
-        message: "Invalid Email or Password"
+        message: "Invalid email or password"
       });
     }
 
-    console.log("🚀 RESULT: Login Successful!");
-    console.log("-----------------------------------------");
+    const token = jwt.sign(
+      { id: doctor._id },
+      process.env.JWT_SECRET,
+      { expiresIn: '30d' }
+    );
 
     return res.status(200).json({
       success: true,
+      token,
       user: {
         id: doctor._id,
         name: doctor.name,
@@ -220,14 +203,10 @@ exports.loginDoctor = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.log(
-      "💥 CRITICAL ERROR during login:",
-      error.message
-    );
-
     next(error);
   }
 };
+
 
 
 // GET DOCTOR PROFILE
